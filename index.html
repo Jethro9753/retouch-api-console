@@ -98,7 +98,7 @@
   const setStatus = (el, text, cls) => { el.textContent = text; el.className = "status" + (cls ? " " + cls : ""); };
 
   // served by the gateway itself: the service address is this page's own
-  if (/^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname) && location.pathname === "/") $("url").value = location.origin;
+  if (/^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname) && location.pathname.endsWith("/")) $("url").value = location.origin + location.pathname.replace(/\/+$/, "");
   // restore from this tab only
   try {
     const saved = JSON.parse(sessionStorage.getItem("retouch-api-console") || "null");
@@ -106,7 +106,11 @@
   } catch (_) {}
 
   async function api(path, opts = {}) {
-    const res = await fetch(state.base + path, { ...opts, headers: { ...(opts.headers || {}), Authorization: "Bearer " + state.key } });
+    // The key goes in the query, not a header: a custom header would make the browser send a
+    // CORS preflight first, which some hosts in front of the API answer without CORS headers.
+    const u = new URL(state.base + path); u.searchParams.set("key", state.key);
+    const { raw, ...init } = opts;
+    const res = await fetch(u, init);
     if (opts.raw) return res;
     let body = null;
     try { body = await res.json(); } catch (_) {}
