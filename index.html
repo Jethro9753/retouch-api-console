@@ -142,7 +142,14 @@
       if ($("remember").checked) sessionStorage.setItem("retouch-api-console", JSON.stringify({ url: state.base, key: state.key }));
       else sessionStorage.removeItem("retouch-api-console");
       refreshRun(); showCurl();
-    } catch (e) { setStatus($("connStatus"), explain(e), "bad"); }
+    } catch (e) {
+      let msg = explain(e);
+      // Tell "nothing answers" apart from "something answers, but it is not this API".
+      if (e instanceof TypeError || e.status === 404) {
+        try { await fetch(state.base + "/", { mode: "no-cors" }); msg = "这个地址能连通，但它不是接口服务（可能填成了 ComfyUI 的地址）。请填接口服务端口对应的地址。"; } catch (_) {}
+      }
+      setStatus($("connStatus"), msg, "bad");
+    }
   };
 
   const currentCap = () => state.caps.find(c => c.id === $("cap").value);
